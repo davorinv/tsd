@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="hr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>3D model ograde i parapeta</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px system-ui,sans-serif;background:#e8edf0;color:#253039}
+#app{height:100%;display:flex;flex-direction:column;background:#f9fafb;overflow:hidden}header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #d5dce0}h1{font-size:20px;margin:0 0 3px}p{margin:0;color:#52616c;font-size:12px}button,select{font:inherit;color:#253039;padding:8px 12px;border:1px solid #c5cdd1;background:#fff;border-radius:6px;cursor:pointer}button:hover,select:hover{background:#e7edf1}button.active{background:#263b48;color:white;border-color:#263b48}#full{background:#263b48;color:white;white-space:nowrap}main{min-height:0;flex:1;position:relative;overflow:hidden;background:linear-gradient(#e9eef1,#f7f8f8)}canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none}#gl{cursor:grab}#gl:active{cursor:grabbing}#labels{pointer-events:none}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 20px;border-top:1px solid #d5dce0}.controls{display:flex;flex-wrap:wrap;gap:14px;padding:10px 20px;border-top:1px solid #e0e5e8;align-items:center}label{display:flex;gap:5px;align-items:center;white-space:nowrap}input{accent-color:#263b48}.hint{position:absolute;bottom:15px;left:15px;color:#51616b;font-size:12px;background:#ffffffc9;padding:7px 10px;border-radius:5px;pointer-events:none}.legend{position:absolute;top:15px;left:15px;display:flex;gap:10px;font-size:12px;flex-wrap:wrap;pointer-events:none}.legend span{background:#ffffffdb;padding:6px 8px;border-radius:5px;display:flex;align-items:center;gap:6px}.sw{width:12px;height:12px;border-radius:2px}.note{margin-left:auto;font-size:12px;color:#52616c}.status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:16px;display:none}#app:fullscreen{height:100vh;width:100vw}#app.expanded{position:fixed;inset:0;z-index:99}@media(max-width:650px){header,.toolbar,.controls{padding:10px}h1{font-size:16px}.controls{gap:9px}.note{display:none}.hint{font-size:10px;bottom:8px}.legend{font-size:10px;left:8px;top:8px}button,select{padding:7px 8px}}
+</style></head>
+<body><div id="app">
+<header><div><h1>3D model ograde i parapeta</h1><p>Idejni model · bez kuće · približne mjere iz tlocrta</p></div><button id="full">⛶ Cijeli zaslon</button></header>
+<main id="stage"><canvas id="gl" aria-label="Interaktivni trodimenzionalni model"></canvas><canvas id="labels"></canvas><div class="legend"><span><i class="sw" style="background:#b9b9b5"></i> Beton 50 cm</span><span><i class="sw" style="background:#39434a"></i> Aluminij 120 cm</span></div><div class="hint">Povuci: rotacija · kotačić / dva prsta: zum · Shift + povuci: pomak</div><div id="status" class="status"></div></main>
+<div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="south">Južni zid</button><button id="west">Zapadni zid</button><button id="north">Kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
+<div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox" checked>Širine polja</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Kote su osne, prije odbitka stupova · smjer prijelaza nije potvrđen.</span></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('gl'), overlay=$('labels'), ctx=overlay.getContext('2d'), gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+const status=$('status');
+if(!gl){status.style.display='block'; status.textContent='WebGL nije dostupan. Otvorite datoteku u Chromeu, Edgeu ili Firefoxu s uključenim grafičkim ubrzanjem.';}
+else {
+const vert='attribute vec3 p;attribute vec3 col;uniform vec3 basisX,basisY,basisZ;uniform vec2 scale,offset;varying vec3 color;void main(){gl_Position=vec4(vec2(dot(p,basisX),dot(p,basisY))*scale+offset,dot(p,basisZ)/40.0,1.0);color=col;}';
+const frag='precision mediump float;varying vec3 color;void main(){gl_FragColor=vec4(color,1.0);}';
+function shader(type,code){const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const slots={p:gl.getAttribLocation(program,'p'),col:gl.getAttribLocation(program,'col')};
+for(const n of ['basisX','basisY','basisZ','scale','offset'])slots[n]=gl.getUniformLocation(program,n);
+gl.enable(gl.DEPTH_TEST);
+const sc=21.3/Math.hypot(229,391),pt=(x,y)=>[(x-334)*sc,(y-228)*sc];
+const A=pt(626,34), B=pt(397,425), C=pt(151,425), D=pt(56,297), E=pt(72,292), F=pt(72,196), G=pt(51,188), H=pt(42,32);
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const S=t=>mix(B,A,t/21.3);
+let groups={},labels=[],widthDims=[],buffers={},posts=new Map();
+const concrete=[.72,.72,.69], aluminum=[.23,.27,.30], dark=[.15,.18,.20], steel=[.64,.67,.68];
+function tri(type,a,b,c,color){groups[type].push(...a,...color,...b,...color,...c,...color);}
+function quad(type,a,b,c,d,color){tri(type,a,b,c,color);tri(type,a,c,d,color);}
+function beam(a,b,z,h,w,color,type){
+ const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<1e-5)return;
+ const nx=-dy/l*w/2,ny=dx/l*w/2;
+ let v=[[a[0]+nx,a[1]+ny,z],[b[0]+nx,b[1]+ny,z],[b[0]-nx,b[1]-ny,z],[a[0]-nx,a[1]-ny,z]];
+ v=v.concat(v.map(p=>[p[0],p[1],p[2]+h]));
+ const faces=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7],[3,2,1,0]];
+ faces.forEach((f,i)=>{const a=v[f[0]],b=v[f[1]],c=v[f[2]],d=v[f[3]];let shade;
+ if(i===4)shade=1.13;else if(i===5)shade=.68;else{let tx=b[0]-a[0],ty=b[1]-a[1],m=Math.hypot(tx,ty);shade=.87+.13*(-ty/m*.65+tx/m*.75);}
+ quad(type,a,b,c,d,color.map(x=>Math.min(1,x*shade)));});
+}
+function addPost(p,z,h,type='fence'){const key=p.map(v=>v.toFixed(5)).join(',')+'|'+type;const o=posts.get(key);posts.set(key,{p,z:o?Math.min(o.z,z):z,end:o?Math.max(o.end,z+h):z+h,type});}
+function panel(a,b,z){
+ widthDims.push({a,b,z:z+1.7,t:fmt(len(a,b)),type:"fence"});
+ beam(a,b,z,.5,.22,concrete,'walls');
+ let L=len(a,b),off=Math.min(.045/L,.3),aa=mix(a,b,off),bb=mix(a,b,1-off);
+ for(let i=0;i<10;i++)beam(aa,bb,z+.525+i*.117,.091,.045,aluminum,'fence');
+ addPost(a,z+.5,1.2);addPost(b,z+.5,1.2);
+}
+function segment(a,b,n,z){for(let i=0;i<n;i++)panel(mix(a,b,i/n),mix(a,b,(i+1)/n),z);}
+function fmt(m){return (Math.round(m*1000)/10).toLocaleString('hr-HR',{maximumFractionDigits:1})+' cm';}
+function gate(a,b,z,h,ped,slide=0,offset=0){
+ widthDims.push({a,b,z:z+h,t:fmt(len(a,b)),type:'gate'});
+ addPost(a,z,h,'gate');addPost(b,z,h,'gate');
+ const originalA=a,originalB=b,dist=len(a,b),ux=(b[0]-a[0])/dist,uy=(b[1]-a[1])/dist;
+ a=[a[0]+ux*slide-uy*offset,a[1]+uy*slide+ux*offset];
+ b=[b[0]+ux*slide-uy*offset,b[1]+uy*slide+ux*offset];
+ let L=len(a,b),u=.055/L,aa=mix(a,b,u),bb=mix(a,b,1-u);
+ for(let i=0;i<14;i++)beam(aa,bb,z+.06+i*(h-.12)/14,(h-.12)/14*.79,.055,aluminum,'gate');
+ beam(aa,bb,z+h-.045,.045,.075,dark,'gate');beam(aa,bb,z+.035,.045,.075,dark,'gate');
+ for(const q of [aa,bb])beam([q[0]-.025,q[1]],[q[0]+.025,q[1]],z+.035,h-.035,.075,dark,'gate');
+ if(ped){let r=mix(a,b,.8),s=mix(a,b,.92);beam(r,s,z+.95,.035,.1,steel,'gate');}
+ else if(!offset)beam(a,b,z+.003,.025,.085,steel,'gate');
+ else beam([originalA[0]-uy*offset,originalA[1]+ux*offset],[originalB[0]+ux*dist-uy*offset,originalB[1]+uy*dist+ux*offset],z+.003,.025,.085,steel,'gate');
+}
+function label(p,z,t,kind='normal'){labels.push({p:[...p,z],t,kind});}
+function build(){
+ groups={walls:[],fence:[],gate:[],grid:[]};labels=[];widthDims=[];posts.clear();
+ let d=+$('direction').value;
+ panel(S(0),S(2.8),0);gate(S(2.8),S(3.8),0,1.7,true);
+ let bounds=[3.8,6.8,9.8,12.8,15.8,18.8,21.3];
+ for(let i=0;i<6;i++)panel(S(bounds[i]),S(bounds[i+1]),Math.floor(i/2)*.1);
+ segment(B,C,4,0);
+ for(let i=0;i<3;i++){panel(mix(C,D,i/3),mix(C,D,(i+1)/3),i*.1*d);if(i)label(mix(C,D,i/3),1.85+Math.max(i*.1*d,(i-1)*.1*d),'10 cm','step');}
+ label(D,1.85+Math.max(.3*d,.2*d),'10 cm','step');
+ // Uvučena vrata: krilo klizi paralelno samom otvoru na unutarnjoj strani.
+ const travel=len(E,F), opening=+$('slide').value/100;
+ $('slideValue').textContent=Math.round(opening*100)+'%';
+ panel(D,E,.3*d);
+ gate(E,F,.3*d,1.7,false,travel*opening,.16);
+ panel(F,G,.3*d);
+ label(mix(D,E,.5),2.05+.3*d,'0,79 m');
+ label(mix(E,F,.5),2.35+.3*d,'Kolni ulaz · ≈ 4,50 m');
+ label(mix(D,G,.5),.05+.3*d,'Širi pristup · ≈ '+len(D,G).toLocaleString('hr-HR',{maximumFractionDigits:2})+' m');
+ segment(G,H,3,.3*d);
+ for(const {p,z,end,type} of posts.values())beam([p[0]-.045,p[1]],[p[0]+.045,p[1]],z,end-z,.09,dark,type);
+ label(S(12.55),2.5,'Južni zid · 21,30 m');label(mix(B,C,.5),2.2,'Zapadni zid · 11,56 m');label(mix(C,D,.5),2.5,'3 × 2,50 m');
+ label(mix(G,H,.5),2.25+.3*d,'Završni zid · 7,35 m');
+ label(S(3.3),2.02,'1,00 m');label(S(9.8),1.9,'10 cm','step');label(S(15.8),2.0,'10 cm','step');
+ // Reference plane only, not a surveyed terrain model.
+ const z=-.34; for(let i=-16;i<=16;i++){beam([-16,i],[16,i],z,.002,.013,[.79,.82,.83],'grid');beam([i,-16],[i,16],z,.002,.013,[.79,.82,.83],'grid');}
+ for(const key of Object.keys(groups)){if(buffers[key])gl.deleteBuffer(buffers[key]);let b=gl.createBuffer();buffers[key]=b;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(groups[key]),gl.STATIC_DRAW);}
+ draw();
+}
+let yaw=-.55,pitch=.65,zoom=1,panX=0,panY=0;
+function draw(){
+ const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2),w=r.width,h=r.height;
+ for(const c of [canvas,overlay]){if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}}
+ gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const bx=[cy,-sy,0],by=[-sy*sp,-cy*sp,cp],bz=[-sy*cp,-cy*cp,-sp];
+ const k=Math.min(w/31,h/25)*zoom;
+ gl.uniform3fv(slots.basisX,bx);gl.uniform3fv(slots.basisY,by);gl.uniform3fv(slots.basisZ,bz);gl.uniform2f(slots.scale,2*k/w,2*k/h);gl.uniform2f(slots.offset,2*panX/w,-2*panY/h);
+ for(const type of ['grid','walls','fence','gate']){if(type!=='grid'&&!$(type).checked)continue;gl.bindBuffer(gl.ARRAY_BUFFER,buffers[type]);gl.enableVertexAttribArray(slots.p);gl.vertexAttribPointer(slots.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(slots.col);gl.vertexAttribPointer(slots.col,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,groups[type].length/6);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const project=p=>[w/2+dot(p,bx)*k+panX,h/2-dot(p,by)*k+panY];
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 12px system-ui';
+ const occupied=[];
+ function tag(t,x,y,col,avoid=true){
+   const tw=ctx.measureText(t).width+12;
+   if(x<-tw||x>w+tw||y<-25||y>h+25)return;
+   const clamp=(v,l,r)=>Math.max(l,Math.min(r,v));
+   let ox=x,oy=y, candidates=[[0,0]];
+   for(let j=1;j<=7;j++)candidates.push([0,-20*j],[0,20*j],[-(tw*.55+6)*j,0],[(tw*.55+6)*j,0],[-tw*.4,-20*j],[tw*.4,-20*j]);
+   let chosen;
+   for(const [dx,dy] of candidates){let xx=clamp(x+dx,tw/2+3,w-tw/2-3),yy=clamp(y+dy,10,h-10);
+    if(!avoid||!occupied.some(q=>Math.abs(q.x-xx)<(q.w+tw)/2+3&&Math.abs(q.y-yy)<19)){chosen=[xx,yy];break;}}
+   if(!chosen)chosen=[clamp(x,tw/2+3,w-tw/2-3),clamp(y,10,h-10)];
+   [x,y]=chosen;occupied.push({x,y,w:tw});
+   if(Math.hypot(x-ox,y-oy)>4){ctx.strokeStyle=col;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x,y);ctx.stroke();}
+   ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(x-tw/2,y-9,tw,18);ctx.fillStyle=col;ctx.fillText(t,x,y);
+ }
+ if($('widths').checked){
+   const items=[];
+   for(const item of widthDims){
+    if(!$(item.type).checked)continue;
+    let a=project([...item.a,item.z]),b=project([...item.b,item.z]);
+    let aa=project([...item.a,item.z+.38]),bb=project([...item.b,item.z+.38]);
+    let dx=bb[0]-aa[0],dy=bb[1]-aa[1],l=Math.hypot(dx,dy),nx=l>1?-dy/l:0,ny=l>1?dx/l:-1;
+    if(ny>0){nx=-nx;ny=-ny;}
+    if(pitch>1.3){aa=[aa[0]+nx*14,aa[1]+ny*14];bb=[bb[0]+nx*14,bb[1]+ny*14];}
+    const col=item.type==='gate'?'#9b5c21':'#245d89';
+    ctx.strokeStyle=col;ctx.lineWidth=.9;ctx.beginPath();
+    ctx.moveTo(a[0],a[1]);ctx.lineTo(aa[0],aa[1]);ctx.lineTo(bb[0],bb[1]);ctx.lineTo(b[0],b[1]);
+    for(const q of [aa,bb]){ctx.moveTo(q[0]-nx*4,q[1]-ny*4);ctx.lineTo(q[0]+nx*4,q[1]+ny*4);}
+    ctx.stroke();
+    items.push([item.t,(aa[0]+bb[0])/2,(aa[1]+bb[1])/2-10,col]);
+   }
+   for(const item of items)tag(...item);
+ }
+ if($('dims').checked)for(const item of labels){let [x,y]=project(item.p);tag(item.t,x,y,item.kind==='step'?'#9b5c21':'#263b48');}
+
+}
+function preset(id){yaw=-.55;pitch=.65;zoom=1;panX=panY=0;
+ const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);if(id==='top'){yaw=0;pitch=Math.PI/2;}if(id==='south'){yaw=-angle(B,A);pitch=.24;}if(id==='west'){yaw=-angle(B,C);pitch=.24;}if(id==='north'){yaw=-angle(E,F);pitch=.33;}
+ document.querySelectorAll('.toolbar button').forEach(b=>b.classList.toggle('active',b.id===id));draw();}
+const pointers=new Map();
+let lastPinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const [a,b]=[...pointers.values()];lastPinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;let [x,y]=pointers.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pointers.size===2){const [a,b]=[...pointers.values()];let p=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastPinch>0)zoom=Math.max(.4,Math.min(6,zoom*p/lastPinch));lastPinch=p;}
+ else if(e.shiftKey||e.buttons===2){panX+=dx;panY+=dy;}else{yaw+=dx*.008;pitch=Math.max(.045,Math.min(Math.PI/2,pitch+dy*.007));}draw();});
+ function release(e){pointers.delete(e.pointerId);lastPinch=0;}
+ canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(6,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
+ for(const id of ['iso','top','south','west','north'])$(id).onclick=()=>preset(id);
+ $('reset').onclick=()=>preset('iso');$('plus').onclick=()=>{zoom=Math.min(6,zoom*1.2);draw();};$('minus').onclick=()=>{zoom=Math.max(.4,zoom/1.2);draw();};
+ for(const id of ['walls','fence','gate','dims','widths'])$(id).onchange=draw;
+ $('direction').onchange=build;$('slide').oninput=build;
+ $('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return;}if($('app').classList.contains('expanded')){$('app').classList.remove('expanded');$('full').textContent='⛶ Cijeli zaslon';return;}if($('app').requestFullscreen){await $('app').requestFullscreen();return;}}catch(e){}$('app').classList.toggle('expanded');$('full').textContent=$('app').classList.contains('expanded')?'⛶ Izađi iz prikaza':'⛶ Cijeli zaslon';};
+ document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⛶ Izađi iz cijelog zaslona':'⛶ Cijeli zaslon';draw();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('expanded')){$('app').classList.remove('expanded');$('full').textContent='⛶ Cijeli zaslon';}});
+ build();new ResizeObserver(draw).observe($('stage'));
+}
+</script></body></html>
