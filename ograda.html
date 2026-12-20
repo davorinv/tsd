@@ -9,7 +9,7 @@
 <header><div><h1>3D model ograde i parapeta</h1><p>Idejni model · 18 pozicija rasvjete · svjetiljke P1201 (22 × 8 × 3,6 cm)</p></div><button id="full">⛶ Cijeli zaslon</button></header>
 <main id="stage"><canvas id="gl" aria-label="Interaktivni trodimenzionalni model"></canvas><canvas id="labels"></canvas><div class="legend"><span><i class="sw" style="background:#b9b9b5"></i> Beton 50–100 cm</span><span><i class="sw" style="background:#39434a"></i> Aluminij 120 cm</span><span id="lightLegend"><i class="sw" style="background:#ca842a"></i> Rasvjeta · 18 × 3,8 W</span></div><div class="hint">Povuci: rotacija · kotačić / dva prsta: zum · Shift + povuci: pomak</div><div id="status" class="status"></div></main>
 <div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="lighting">Raspored rasvjete</button><button id="south">Zapadni zid</button><button id="west">Sjeverni zid</button><button id="north">Istočni kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
-<div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox">Širine polja</label><label><input id="heights" type="checkbox">Visine parapeta</label><label><input id="lights" type="checkbox" checked>Svjetiljke</label><label><input id="lightIDs" type="checkbox">Oznake K01–K18</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Rasvjeta: središte 20 cm ispod vrha, s unutarnje strane. Oznake pokazuju položaje; nema fotometrijske simulacije.</span></div>
+<div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label>Ispuna <select id="slats" aria-label="Broj lamela u fiksnom panelu"><option value="8" selected>8 lamela</option><option value="10">10 lamela</option></select></label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox">Širine polja</label><label><input id="heights" type="checkbox">Visine parapeta</label><label><input id="lights" type="checkbox" checked>Svjetiljke</label><label><input id="lightIDs" type="checkbox">Oznake K01–K18</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Rasvjeta: središte 20 cm ispod vrha, s unutarnje strane. Oznake pokazuju položaje; nema fotometrijske simulacije.</span></div>
 </div>
 <script>
 'use strict';
@@ -55,7 +55,9 @@ function panel(a,b,z,h=.5){
  widthDims.push({a,b,z:z+h+1.2,t:fmt(len(a,b)),type:"fence"});
  beam(a,b,z,h,.20,concrete,'walls');
  let L=len(a,b),off=Math.min(.045/L,.3),aa=mix(a,b,off),bb=mix(a,b,1-off);
- for(let i=0;i<10;i++)beam(aa,bb,z+h+.025+i*.117,.091,.045,aluminum,'fence');
+ // Razmjerno širenje lamela i razmaka radi iste visine ispune 120 cm.
+ const slatCount=+$('slats').value===10?10:8, ratio=10/slatCount;
+ for(let i=0;i<slatCount;i++)beam(aa,bb,z+h+.025+i*.117*ratio,.091*ratio,.045,aluminum,'fence');
  addPost(a,z+h,1.2);addPost(b,z+h,1.2);
 }
 function segment(a,b,n,z,h=.5){for(let i=0;i<n;i++)panel(mix(a,b,i/n),mix(a,b,(i+1)/n),z,h);}
@@ -249,7 +251,7 @@ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;l
  for(const id of ['iso','top','lighting','south','west','north'])$(id).onclick=()=>preset(id);
  $('reset').onclick=()=>preset('iso');$('plus').onclick=()=>{zoom=Math.min(6,zoom*1.2);draw();};$('minus').onclick=()=>{zoom=Math.max(.4,zoom/1.2);draw();};
  for(const id of ['walls','fence','gate','dims','widths','heights','lights','lightIDs'])$(id).onchange=draw;
- $('direction').onchange=build;$('slide').oninput=build;
+ $('direction').onchange=build;$('slide').oninput=build;$('slats').onchange=build;
  $('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return;}if($('app').classList.contains('expanded')){$('app').classList.remove('expanded');$('full').textContent='⛶ Cijeli zaslon';return;}if($('app').requestFullscreen){await $('app').requestFullscreen();return;}}catch(e){}$('app').classList.toggle('expanded');$('full').textContent=$('app').classList.contains('expanded')?'⛶ Izađi iz prikaza':'⛶ Cijeli zaslon';};
  document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⛶ Izađi iz cijelog zaslona':'⛶ Cijeli zaslon';draw();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('expanded')){$('app').classList.remove('expanded');$('full').textContent='⛶ Cijeli zaslon';}});
