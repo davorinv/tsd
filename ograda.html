@@ -26,7 +26,14 @@ const slots={p:gl.getAttribLocation(program,'p'),col:gl.getAttribLocation(progra
 for(const n of ['basisX','basisY','basisZ','scale','offset'])slots[n]=gl.getUniformLocation(program,n);
 gl.enable(gl.DEPTH_TEST);
 const sc=21.3/Math.hypot(229,391),pt=(x,y)=>[(x-334)*sc,(y-228)*sc];
-const A=pt(626,34), B=pt(397,425), C=pt(151,425), D=pt(56,297), E=pt(72,292), F=pt(72,196), G=pt(51,188), H=pt(42,32);
+const A=pt(626,34), B=pt(397,425), C=pt(151,425), E=pt(72,292), F=pt(72,196), originalG=pt(51,188), H=pt(42,32);
+// Simetričan ulaz pod 45° prema osi kliznih vrata, uz istu dubinu uvlačenja.
+const gateL=Math.hypot(F[0]-E[0],F[1]-E[1]), gateAxis=F.map((v,i)=>(v-E[i])/gateL);
+const gOffset=originalG.map((v,i)=>v-F[i]), gAlong=gOffset.reduce((sum,v,i)=>sum+v*gateAxis[i],0);
+const gateInsetVector=gOffset.map((v,i)=>v-gAlong*gateAxis[i]);
+const gateInset=Math.hypot(...gateInsetVector), flareRun=gateInset;
+const D=E.map((v,i)=>v+gateInsetVector[i]-flareRun*gateAxis[i]);
+const G=F.map((v,i)=>v+gateInsetVector[i]+flareRun*gateAxis[i]);
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const S=t=>mix(B,A,t/21.3);
 let groups={},labels=[],widthDims=[],buffers={},posts=new Map();
@@ -52,6 +59,12 @@ function panel(a,b,z,h=.5){
  addPost(a,z+h,1.2);addPost(b,z+h,1.2);
 }
 function segment(a,b,n,z,h=.5){for(let i=0;i<n;i++)panel(mix(a,b,i/n),mix(a,b,(i+1)/n),z,h);}
+// Puna osna polja od 1,50 m, ostatak na kraju svakog visinski neprekinutog dijela.
+function modular(a,b,z,h=.5){
+ const L=len(a,b); let pos=0;
+ while(L-pos>1.5+1e-7){panel(mix(a,b,pos/L),mix(a,b,(pos+1.5)/L),z,h);pos+=1.5;}
+ if(L-pos>1e-7)panel(mix(a,b,pos/L),b,z,h);
+}
 function fmt(m){return (Math.round(m*1000)/10).toLocaleString('hr-HR',{maximumFractionDigits:1})+' cm';}
 function gate(a,b,z,h,ped,slide=0,offset=0){
  widthDims.push({a,b,z:z+h,t:fmt(len(a,b)),type:'gate'});
@@ -72,37 +85,60 @@ function build(){
  groups={walls:[],fence:[],gate:[],grid:[]};labels=[];widthDims=[];posts.clear();
  let d=+$('direction').value;
  // Od spoja sa sjevernim zidom (B) prema visokom kraju (A).
- // Zapad: izvanjski referentni nivo 0; 2,30 m + 1 m + 3 x 6 m = 21,30 m.
- panel(S(0),S(2.3),0,.50);gate(S(2.3),S(3.3),0,1.7,true);
- const westLevels=[{lo:3.3,hi:9.3,h:.67},{lo:9.3,hi:15.3,h:.83},{lo:15.3,hi:21.3,h:1.00}];
- for(const {lo,hi,h} of westLevels){
-   segment(S(lo),S(hi),2,0,h);
-   label(S((lo+hi)/2),h*.55,Math.round(h*100)+' cm izvana','height');
+ // Zapad, od visokog prema niskom kraju: 6 + 6 + 4,50 + 4,80 = 21,30 m.
+ // Trinaest punih polja od 150 cm, vrata od 100 cm i završno polje 80 cm.
+ // Vrata na istoj poziciji, simetrično s po jednim panelom od 150 cm sa svake strane.
+ panel(S(0),S(.8),0,.50);
+ panel(S(.8),S(2.3),0,.50);
+ gate(S(2.3),S(3.3),0,1.7,true);
+ panel(S(3.3),S(4.8),0,.50);
+ label(S(1.55),.275,'50 cm izvana','height');
+ const westLevels=[
+   {lo:0,hi:4.8,h:.50,n:0},
+   {lo:4.8,hi:9.3,h:.67,n:3},
+   {lo:9.3,hi:15.3,h:.83,n:4},
+   {lo:15.3,hi:21.3,h:1.00,n:4}
+ ];
+ for(let i=0;i<westLevels.length;i++){
+   const {lo,hi,h,n}=westLevels[i];
+   if(n){
+     segment(S(lo),S(hi),n,0,h);
+     label(S((lo+hi)/2),h*.55,Math.round(h*100)+' cm izvana','height');
+     label(S(lo),h+1.36,'↓ '+Math.round((h-westLevels[i-1].h)*100)+' cm','heightStep');
+   }
+   label(S((lo+hi)/2),h+1.85,(hi-lo).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m · kaskada '+(4-i));
  }
- label(S(1.15),.275,'50 cm izvana','height');
- label(S(2.8),2.03,'↓ 17 cm','heightStep');
- label(S(9.3),2.20,'↓ 16 cm','heightStep');
- label(S(15.3),2.37,'↓ 17 cm','heightStep');
- segment(B,C,4,0);
- for(let i=0;i<3;i++){panel(mix(C,D,i/3),mix(C,D,(i+1)/3),i*.1*d);if(i)label(mix(C,D,i/3),1.85+Math.max(i*.1*d,(i-1)*.1*d),'10 cm','step');}
- label(D,1.85+Math.max(.3*d,.2*d),'10 cm','step');
+ // Sjeverni zid: kraće polje (oko 106,4 cm) uz zapadni kut B,
+ // pa sedam punih osnih polja od 150 cm prema sjeveroistočnom kutu C.
+ const northL=len(B,C), northCut=northL-7*1.5, northStart=mix(B,C,northCut/northL);
+ panel(B,northStart,0);
+ segment(northStart,C,7,0);
+ // Sjeveroistočni zid: dvije jednake kaskade sa po tri jednaka polja.
+ // Dva visinska prijelaza po 15 cm do uvučenog kolnog ulaza (ukupno 30 cm).
+ const northEastMid=mix(C,D,.5);
+ segment(C,northEastMid,3,0);
+ segment(northEastMid,D,3,.15*d);
+ label(northEastMid,1.85+Math.max(0,.15*d),'15 cm','step');
+ label(D,1.85+Math.max(.3*d,.15*d),'15 cm','step');
  // Uvučena vrata: krilo klizi paralelno samom otvoru na unutarnjoj strani.
  const travel=len(E,F), opening=+$('slide').value/100;
  $('slideValue').textContent=Math.round(opening*100)+'%';
  panel(D,E,.3*d);
  gate(E,F,.3*d,1.7,false,travel*opening,.16);
  panel(F,G,.3*d);
- label(mix(D,E,.5),2.05+.3*d,'Prvi uvučeni dio · 0,79 m');
- label(mix(F,G,.5),2.05+.3*d,'Drugi uvučeni dio · 1,06 m');
- label(mix(E,F,.5),2.35+.3*d,'Istočni kolni ulaz · ≈ 4,50 m');
+ label(mix(D,E,.5),2.05+.3*d,'45° · '+len(D,E).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
+ label(mix(F,G,.5),2.05+.3*d,'45° · '+len(F,G).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
+ label(mix(E,F,.5),2.35+.3*d,'Istočni kolni ulaz · ≈ '+len(E,F).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
+ widthDims.push({a:D,b:G,z:.3*d,t:'Vanjski otvor '+fmt(len(D,G)),type:'gate'});
  label(mix(D,G,.5),.05+.3*d,'Širi pristup · ≈ '+len(D,G).toLocaleString('hr-HR',{maximumFractionDigits:2})+' m');
- segment(G,H,3,.3*d);
+ modular(G,H,.3*d);
  for(const {p,z,end,type} of posts.values())beam([p[0]-.045,p[1]],[p[0]+.045,p[1]],z,end-z,.09,dark,type);
- label(S(12.3),2.7,'Zapadni zid · 21,30 m');label(mix(B,C,.5),2.2,'Sjeverni zid · 11,56 m');label(mix(C,D,.5),2.5,'Sjeveroistočni zid · 7,49 m');
- label(mix(G,H,.5),2.25+.3*d,'Završni istočni zid · 7,35 m');
+ label(S(12.3),2.7,'Zapadni zid · 21,30 m');label(mix(B,C,.5),2.2,'Sjeverni zid · 11,56 m');label(mix(C,D,.5),2.5,'Sjeveroistočni zid · '+len(C,D).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
+ label(mix(G,H,.5),2.25+.3*d,'Završni istočni zid · '+len(G,H).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
  label(S(2.8),2.35,'Zapadna pješačka vrata · 1 m');
  label(mix(B,C,.5),.275,'50 cm','height');
- label(mix(C,D,.5),.275+.1*d,'50 cm od terena','height');
+ label(mix(C,D,.25),.275,'50 cm od terena','height');
+ label(mix(C,D,.75),.275+.15*d,'50 cm od terena','height');
  label(mix(G,H,.5),.275+.3*d,'50 cm od terena','height');
  // Reference plane only, not a surveyed terrain model.
  const z=-.34; for(let i=-16;i<=16;i++){beam([-16,i],[16,i],z,.002,.013,[.79,.82,.83],'grid');beam([i,-16],[i,16],z,.002,.013,[.79,.82,.83],'grid');}
