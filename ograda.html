@@ -6,10 +6,10 @@
 #app{height:100%;display:flex;flex-direction:column;background:#f9fafb;overflow:hidden}header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #d5dce0}h1{font-size:20px;margin:0 0 3px}p{margin:0;color:#52616c;font-size:12px}button,select{font:inherit;color:#253039;padding:8px 12px;border:1px solid #c5cdd1;background:#fff;border-radius:6px;cursor:pointer}button:hover,select:hover{background:#e7edf1}button.active{background:#263b48;color:white;border-color:#263b48}#full{background:#263b48;color:white;white-space:nowrap}main{min-height:0;flex:1;position:relative;overflow:hidden;background:linear-gradient(#e9eef1,#f7f8f8)}canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none}#gl{cursor:grab}#gl:active{cursor:grabbing}#labels{pointer-events:none}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 20px;border-top:1px solid #d5dce0}.controls{display:flex;flex-wrap:wrap;gap:14px;padding:10px 20px;border-top:1px solid #e0e5e8;align-items:center}label{display:flex;gap:5px;align-items:center;white-space:nowrap}input{accent-color:#263b48}.hint{position:absolute;bottom:15px;left:15px;color:#51616b;font-size:12px;background:#ffffffc9;padding:7px 10px;border-radius:5px;pointer-events:none}.legend{position:absolute;top:15px;left:15px;display:flex;gap:10px;font-size:12px;flex-wrap:wrap;pointer-events:none}.legend span{background:#ffffffdb;padding:6px 8px;border-radius:5px;display:flex;align-items:center;gap:6px}.sw{width:12px;height:12px;border-radius:2px}.note{margin-left:auto;font-size:12px;color:#52616c}.status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:16px;display:none}#app:fullscreen{height:100vh;width:100vw}#app.expanded{position:fixed;inset:0;z-index:99}@media(max-width:650px){header,.toolbar,.controls{padding:10px}h1{font-size:16px}.controls{gap:9px}.note{display:none}.hint{font-size:10px;bottom:8px}.legend{font-size:10px;left:8px;top:8px}button,select{padding:7px 8px}}
 </style></head>
 <body><div id="app">
-<header><div><h1>3D model ograde i parapeta</h1><p>Idejni model · bez kuće · približne mjere iz tlocrta</p></div><button id="full">⛶ Cijeli zaslon</button></header>
-<main id="stage"><canvas id="gl" aria-label="Interaktivni trodimenzionalni model"></canvas><canvas id="labels"></canvas><div class="legend"><span><i class="sw" style="background:#b9b9b5"></i> Beton 50–100 cm</span><span><i class="sw" style="background:#39434a"></i> Aluminij 120 cm</span></div><div class="hint">Povuci: rotacija · kotačić / dva prsta: zum · Shift + povuci: pomak</div><div id="status" class="status"></div></main>
-<div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="south">Zapadni zid</button><button id="west">Sjeverni zid</button><button id="north">Istočni kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
-<div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox" checked>Širine polja</label><label><input id="heights" type="checkbox" checked>Visine parapeta</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Visine zapadnog zida su izvana; istočni zid 50 cm od lokalnog terena. Teren nije geodetski snimljen.</span></div>
+<header><div><h1>3D model ograde i parapeta</h1><p>Idejni model · 18 pozicija rasvjete · svjetiljke P1201 (22 × 8 × 3,6 cm)</p></div><button id="full">⛶ Cijeli zaslon</button></header>
+<main id="stage"><canvas id="gl" aria-label="Interaktivni trodimenzionalni model"></canvas><canvas id="labels"></canvas><div class="legend"><span><i class="sw" style="background:#b9b9b5"></i> Beton 50–100 cm</span><span><i class="sw" style="background:#39434a"></i> Aluminij 120 cm</span><span id="lightLegend"><i class="sw" style="background:#ca842a"></i> Rasvjeta · 18 × 3,8 W</span></div><div class="hint">Povuci: rotacija · kotačić / dva prsta: zum · Shift + povuci: pomak</div><div id="status" class="status"></div></main>
+<div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="lighting">Raspored rasvjete</button><button id="south">Zapadni zid</button><button id="west">Sjeverni zid</button><button id="north">Istočni kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
+<div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox">Širine polja</label><label><input id="heights" type="checkbox">Visine parapeta</label><label><input id="lights" type="checkbox" checked>Svjetiljke</label><label><input id="lightIDs" type="checkbox">Oznake K01–K18</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Rasvjeta: središte 20 cm ispod vrha, s unutarnje strane. Oznake pokazuju položaje; nema fotometrijske simulacije.</span></div>
 </div>
 <script>
 'use strict';
@@ -36,7 +36,7 @@ const D=E.map((v,i)=>v+gateInsetVector[i]-flareRun*gateAxis[i]);
 const G=F.map((v,i)=>v+gateInsetVector[i]+flareRun*gateAxis[i]);
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const S=t=>mix(B,A,t/21.3);
-let groups={},labels=[],widthDims=[],buffers={},posts=new Map();
+let groups={},labels=[],widthDims=[],buffers={},posts=new Map(),lightPoints=[];
 const concrete=[.72,.72,.69], aluminum=[.23,.27,.30], dark=[.15,.18,.20], steel=[.64,.67,.68];
 function tri(type,a,b,c,color){groups[type].push(...a,...color,...b,...color,...c,...color);}
 function quad(type,a,b,c,d,color){tri(type,a,b,c,color);tri(type,a,c,d,color);}
@@ -80,9 +80,23 @@ function gate(a,b,z,h,ped,slide=0,offset=0){
  else if(!offset)beam(a,b,z+.003,.025,.085,steel,'gate');
  else beam([originalA[0]-uy*offset,originalA[1]+ux*offset],[originalB[0]+ux*dist-uy*offset,originalB[1]+uy*dist+ux*offset],z+.003,.025,.085,steel,'gate');
 }
+// P1201: 22 cm širina, 8 cm visina, 3,6 cm izbočenje.
+ // Smjer dionica A–B–C–D–E i F–G–H: lijeva normala uvijek je prema dvorištu.
+function light(a,b,t,base,height){
+ const L=len(a,b),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,nx=-uy,ny=ux;
+ const p=mix(a,b,t),zc=base+height-.20;
+ const point=(along,offset)=>[p[0]+ux*along+nx*offset,p[1]+uy*along+ny*offset];
+ beam(point(-.11,.118),point(.11,.118),zc-.04,.08,.036,[.24,.26,.27],'lights');
+ // Tanki topli detalj na donjoj strani služi samo za vizualno prepoznavanje svjetiljke.
+ beam(point(-.092,.137),point(.092,.137),zc-.038,.013,.003,[.97,.78,.39],'lights');
+ lightPoints.push({id:'K'+String(lightPoints.length+1).padStart(2,'0'),p:point(0,.141),z:zc,center:p,base,height,a,b,t});
+}
+function lightRun(a,b,base,height,distances){
+ const L=len(a,b);for(const x of distances)light(a,b,x/L,base,height);
+}
 function label(p,z,t,kind='normal'){labels.push({p:[...p,z],t,kind});}
 function build(){
- groups={walls:[],fence:[],gate:[],grid:[]};labels=[];widthDims=[];posts.clear();
+ groups={walls:[],fence:[],gate:[],grid:[],lights:[]};labels=[];widthDims=[];lightPoints=[];posts.clear();
  let d=+$('direction').value;
  // Od spoja sa sjevernim zidom (B) prema visokom kraju (A).
  // Zapad, od visokog prema niskom kraju: 6 + 6 + 4,50 + 4,80 = 21,30 m.
@@ -132,6 +146,21 @@ function build(){
  widthDims.push({a:D,b:G,z:.3*d,t:'Vanjski otvor '+fmt(len(D,G)),type:'gate'});
  label(mix(D,G,.5),.05+.3*d,'Širi pristup · ≈ '+len(D,G).toLocaleString('hr-HR',{maximumFractionDigits:2})+' m');
  modular(G,H,.3*d);
+ // Raspored K01–K18 u smjeru od višeg zapadnog kraja A do istočnog kraja H.
+ lightRun(A,S(15.3),0,1.00,[1.5,4.5]);
+ lightRun(S(15.3),S(9.3),0,.83,[1.5,4.5]);
+ // K05–K06: četvrtine kaskade 4,50 m, 1,125 m od oba kraja.
+ // K07–K08: po 75 cm od bližeg ruba pješačkog otvora.
+ lightRun(S(9.3),S(4.8),0,.67,[1.125,3.375]);
+ lightRun(S(4.8),S(3.3),0,.50,[.75]);
+ lightRun(S(2.3),B,0,.50,[.75]);
+ lightRun(B,C,0,.50,[1,3,5,7].map(n=>northL*n/8));
+ light(C,northEastMid,.5,0,.50);
+ light(northEastMid,D,.5,.15*d,.50);
+ light(D,E,.5,.3*d,.50);
+ light(F,G,.5,.3*d,.50);
+ light(G,H,.25,.3*d,.50);
+ light(G,H,.75,.3*d,.50);
  for(const {p,z,end,type} of posts.values())beam([p[0]-.045,p[1]],[p[0]+.045,p[1]],z,end-z,.09,dark,type);
  label(S(12.3),2.7,'Zapadni zid · 21,30 m');label(mix(B,C,.5),2.2,'Sjeverni zid · 11,56 m');label(mix(C,D,.5),2.5,'Sjeveroistočni zid · '+len(C,D).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
  label(mix(G,H,.5),2.25+.3*d,'Završni istočni zid · '+len(G,H).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m');
@@ -155,7 +184,7 @@ function draw(){
  const bx=[cy,-sy,0],by=[-sy*sp,-cy*sp,cp],bz=[-sy*cp,-cy*cp,-sp];
  const k=Math.min(w/31,h/25)*zoom;
  gl.uniform3fv(slots.basisX,bx);gl.uniform3fv(slots.basisY,by);gl.uniform3fv(slots.basisZ,bz);gl.uniform2f(slots.scale,2*k/w,2*k/h);gl.uniform2f(slots.offset,2*panX/w,-2*panY/h);
- for(const type of ['grid','walls','fence','gate']){if(type!=='grid'&&!$(type).checked)continue;gl.bindBuffer(gl.ARRAY_BUFFER,buffers[type]);gl.enableVertexAttribArray(slots.p);gl.vertexAttribPointer(slots.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(slots.col);gl.vertexAttribPointer(slots.col,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,groups[type].length/6);}
+ for(const type of ['grid','walls','fence','gate','lights']){if(type!=='grid'&&!$(type).checked)continue;gl.bindBuffer(gl.ARRAY_BUFFER,buffers[type]);gl.enableVertexAttribArray(slots.p);gl.vertexAttribPointer(slots.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(slots.col);gl.vertexAttribPointer(slots.col,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,groups[type].length/6);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
  const project=p=>[w/2+dot(p,bx)*k+panX,h/2-dot(p,by)*k+panY];
@@ -194,10 +223,19 @@ function draw(){
    for(const item of items)tag(...item);
  }
  for(const item of labels){const height=item.kind==='height'||item.kind==='heightStep';if(height?!$('heights').checked:!$('dims').checked)continue;let [x,y]=project(item.p);tag(item.t,x,y,item.kind==='step'||item.kind==='heightStep'?'#9b5c21':'#263b48');}
+ $('lightLegend').style.display=$('lights').checked?'flex':'none';
+ if($('lights').checked&&$('lightIDs').checked){
+   for(const light of lightPoints){
+     const [x,y]=project([...light.p,light.z]);
+     if(x<0||x>w||y<0||y>h)continue;
+     ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);ctx.fillStyle='#d99537';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();
+     tag(light.id,x,y-15,'#855017');
+   }
+ }
 
 }
 function preset(id){yaw=-.55;pitch=.65;zoom=1;panX=panY=0;
- const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);if(id==='top'){yaw=0;pitch=Math.PI/2;}if(id==='south'){yaw=-angle(B,A);pitch=.24;}if(id==='west'){yaw=-angle(B,C);pitch=.24;}if(id==='north'){yaw=-angle(E,F);pitch=.33;}
+ const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);if(id==='top'){yaw=0;pitch=Math.PI/2;}if(id==='lighting'){yaw=0;pitch=Math.PI/2;$('lights').checked=true;$('lightIDs').checked=true;$('widths').checked=false;$('heights').checked=false;$('dims').checked=false;}if(id==='south'){yaw=-angle(B,A);pitch=.24;}if(id==='west'){yaw=-angle(B,C);pitch=.24;}if(id==='north'){yaw=-angle(E,F);pitch=.33;}
  document.querySelectorAll('.toolbar button').forEach(b=>b.classList.toggle('active',b.id===id));draw();}
 const pointers=new Map();
 let lastPinch=0;
@@ -208,9 +246,9 @@ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;l
  function release(e){pointers.delete(e.pointerId);lastPinch=0;}
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(6,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
- for(const id of ['iso','top','south','west','north'])$(id).onclick=()=>preset(id);
+ for(const id of ['iso','top','lighting','south','west','north'])$(id).onclick=()=>preset(id);
  $('reset').onclick=()=>preset('iso');$('plus').onclick=()=>{zoom=Math.min(6,zoom*1.2);draw();};$('minus').onclick=()=>{zoom=Math.max(.4,zoom/1.2);draw();};
- for(const id of ['walls','fence','gate','dims','widths','heights'])$(id).onchange=draw;
+ for(const id of ['walls','fence','gate','dims','widths','heights','lights','lightIDs'])$(id).onchange=draw;
  $('direction').onchange=build;$('slide').oninput=build;
  $('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return;}if($('app').classList.contains('expanded')){$('app').classList.remove('expanded');$('full').textContent='⛶ Cijeli zaslon';return;}if($('app').requestFullscreen){await $('app').requestFullscreen();return;}}catch(e){}$('app').classList.toggle('expanded');$('full').textContent=$('app').classList.contains('expanded')?'⛶ Izađi iz prikaza':'⛶ Cijeli zaslon';};
  document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⛶ Izađi iz cijelog zaslona':'⛶ Cijeli zaslon';draw();});
