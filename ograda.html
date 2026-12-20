@@ -8,7 +8,7 @@
 <body><div id="app">
 <header><div><h1>3D model ograde i parapeta</h1><p>Idejni model · bez kuće · približne mjere iz tlocrta</p></div><button id="full">⛶ Cijeli zaslon</button></header>
 <main id="stage"><canvas id="gl" aria-label="Interaktivni trodimenzionalni model"></canvas><canvas id="labels"></canvas><div class="legend"><span><i class="sw" style="background:#b9b9b5"></i> Beton 50 cm</span><span><i class="sw" style="background:#39434a"></i> Aluminij 120 cm</span></div><div class="hint">Povuci: rotacija · kotačić / dva prsta: zum · Shift + povuci: pomak</div><div id="status" class="status"></div></main>
-<div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="south">Južni zid</button><button id="west">Zapadni zid</button><button id="north">Kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
+<div class="toolbar"><button id="iso" class="active">3D pogled</button><button id="top">Tlocrt</button><button id="south">Zapadni zid</button><button id="west">Sjeverni zid</button><button id="north">Istočni kolni ulaz</button><button id="minus" aria-label="Smanji">−</button><button id="plus" aria-label="Povećaj">+</button><button id="reset">Reset</button></div>
 <div class="controls"><label><input id="walls" type="checkbox" checked>Parapeti</label><label><input id="fence" type="checkbox" checked>Ograda</label><label><input id="gate" type="checkbox" checked>Vrata</label><label><input id="dims" type="checkbox">Ukupne kote</label><label><input id="widths" type="checkbox" checked>Širine polja</label><label id="slideControl">Otvaranje vrata <input type="range" min="0" max="100" step="1" value="0" id="slide" aria-label="Otvaranje kliznih vrata"> <output id="slideValue" for="slide">0%</output></label><label><select id="direction" aria-label="Visinska razlika kod kolnog ulaza"><option value="1">Kod ulaza: +30 cm</option><option value="-1">Kod ulaza: −30 cm</option></select></label><span class="note">Kote su osne, prije odbitka stupova · smjer prijelaza nije potvrđen.</span></div>
 </div>
 <script>
@@ -83,14 +83,15 @@ function build(){
  panel(D,E,.3*d);
  gate(E,F,.3*d,1.7,false,travel*opening,.16);
  panel(F,G,.3*d);
- label(mix(D,E,.5),2.05+.3*d,'0,79 m');
- label(mix(E,F,.5),2.35+.3*d,'Kolni ulaz · ≈ 4,50 m');
+ label(mix(D,E,.5),2.05+.3*d,'Prvi uvučeni dio · 0,79 m');
+ label(mix(F,G,.5),2.05+.3*d,'Drugi uvučeni dio · 1,06 m');
+ label(mix(E,F,.5),2.35+.3*d,'Istočni kolni ulaz · ≈ 4,50 m');
  label(mix(D,G,.5),.05+.3*d,'Širi pristup · ≈ '+len(D,G).toLocaleString('hr-HR',{maximumFractionDigits:2})+' m');
  segment(G,H,3,.3*d);
  for(const {p,z,end,type} of posts.values())beam([p[0]-.045,p[1]],[p[0]+.045,p[1]],z,end-z,.09,dark,type);
- label(S(12.55),2.5,'Južni zid · 21,30 m');label(mix(B,C,.5),2.2,'Zapadni zid · 11,56 m');label(mix(C,D,.5),2.5,'3 × 2,50 m');
- label(mix(G,H,.5),2.25+.3*d,'Završni zid · 7,35 m');
- label(S(3.3),2.02,'1,00 m');label(S(9.8),1.9,'10 cm','step');label(S(15.8),2.0,'10 cm','step');
+ label(S(12.55),2.5,'Zapadni zid · 21,30 m');label(mix(B,C,.5),2.2,'Sjeverni zid · 11,56 m');label(mix(C,D,.5),2.5,'Sjeveroistočni zid · 7,49 m');
+ label(mix(G,H,.5),2.25+.3*d,'Završni istočni zid · 7,35 m');
+ label(S(3.3),2.02,'Zapadna pješačka vrata · 1 m');label(S(9.8),1.9,'10 cm','step');label(S(15.8),2.0,'10 cm','step');
  // Reference plane only, not a surveyed terrain model.
  const z=-.34; for(let i=-16;i<=16;i++){beam([-16,i],[16,i],z,.002,.013,[.79,.82,.83],'grid');beam([i,-16],[i,16],z,.002,.013,[.79,.82,.83],'grid');}
  for(const key of Object.keys(groups)){if(buffers[key])gl.deleteBuffer(buffers[key]);let b=gl.createBuffer();buffers[key]=b;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(groups[key]),gl.STATIC_DRAW);}
